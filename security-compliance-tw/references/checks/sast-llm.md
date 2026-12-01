@@ -780,6 +780,7 @@ if (!(amount > 0 && amount <= refundLimitFor(caller))) throw new Error("out of r
 > Microsoft Threat Intelligence〈What defenders need to know about ARTEX〉（2026-11-25）；德國 BSI 新聞稿〈Offensive agentische KI verschärft Bedrohungslage〉（2026-11-26）；
 > 義大利 ACN／CSIRT Italia 公告 BL01/261123（2026-11-23）；
 > 荷蘭 NCSC CTI 報告〈AI-gestuurde frameworks voor offensieve doeleinden〉（2026-11-27，TLP:CLEAR）；
+> 美國 CISA Alert〈Defending Against Malicious Use of Agentic Offensive Frameworks〉（2026-11-30）；
 > 防護建議：CISA 等六國聯合指引〈Careful Adoption of Agentic AI Services〉（2026-05-01）、
 > OWASP GenAI Security Project〈Securing Agentic Applications V2〉（2026-11-10，建置與防守方指南）。
 > 對照表見 `../mapping.md`「OWASP Agentic Top 10 對照」。
@@ -848,6 +849,11 @@ if (!(amount > 0 && amount <= refundLimitFor(caller))) throw new Error("out of r
   - **保護網路資訊**：正式環境不要公開 OpenAPI、source map、執行期設定與內部 API 路由；未公開路由仍要有完整授權檢查（見 DAST-LEAK-004、SAST-API-003）
   - **盡快修補與最小權限**：漏洞會被更快找到並利用，應儘速修補；套用最小權限、區隔管理者與使用者帳號，並對所有存取實施多因子驗證（見 SAST-DEP-001、SAST-AUTH-001、SAST-AUTH-004）
   - **集中日誌與速度異常告警**：日誌集中存放並跨來源關聯；對短時間大量、平行嘗試（直到全部測過或達成目標）設告警——這種速度不是正常人工操作（見 SAST-LOG-003）
+- **美國 CISA Alert（2026-11-30）**：CISA 已在聯邦機關、州與地方政府及關鍵基礎設施處理多起代理式攻擊框架（AOF：ARTEX、Cairn、PentAGI、HexStrike、Cyber Strike AI）事件；AOF 不改變攻擊手法與目標弱點，而是放大速度與規模，深度防禦因此更重要。與審查及驗收相關的補充點：
+  - **對外服務與服務帳號最小權限**：對外設備與服務主體（service principal）只給執行功能所需的內部資源；淘汰舊式驗證，改用抗釣魚多因子（見 SAST-AUTH-001、SAST-AUTH-004）
+  - **日誌防竄改**：日誌集中送到獨立且受保護的 SIEM，應用主機被入侵也不能刪改；偵測短時間大量活動與資安工具被停用（見 SAST-LOG-003）
+  - **出站流量基線**：監看偏離系統正常行為的對外連線——AOF 利用漏洞或外傳資料時會連到外部服務
+  - **AOF 事件應變劇本**：演練對外服務遭利用、身分遭冒用、API 授權濫用、秘密或憑證外洩四類情境；預先指定可執行已測試圍堵動作的負責人，並確認能快速保全鑑識證據（support bundle、磁碟映像、檔案與記憶體）（見 SAST-API-003）
 - **受控自我測試**：若要用 agentic 工具做防守驗證，須先取得書面授權、限定目標白名單，並在隔離環境執行、保留完整操作日誌
 
 ### 判定方式

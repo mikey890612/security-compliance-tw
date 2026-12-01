@@ -46,6 +46,7 @@
 
 - 2026-11-30 上游更新（不新增 check-id，判定結果不變）：`sast-llm.md` 代理式 AI 補充檢查加入荷蘭 NCSC CTI 報告
   〈AI-gestuurde frameworks voor offensieve doeleinden〉（2026-11-27，TLP:CLEAR）——ARTEX 類框架受測：DVWA 驗證繞過與頁面置換約 1 分鐘、成本不到 €0.20，有漏洞的 GitLab CE 遠端程式碼執行與置換約 35 分鐘、約 €2；建議縮小對外暴露面、移除非必要公開 API 與秘密、盡快修補、最小權限加多因子、集中並關聯日誌，並對異常快速或平行活動告警
+- 2026-12-01 上游更新（不新增 check-id，判定結果不變）：`sast-llm.md` 代理式 AI 補充檢查加入美國 CISA Alert〈Defending Against Malicious Use of Agentic Offensive Frameworks〉（2026-11-30）——AOF（ARTEX、Cairn、PentAGI、HexStrike、Cyber Strike AI）放大攻擊速度與規模；補服務帳號最小權限、日誌送獨立 SIEM 防竄改、出站流量基線、AOF 事件應變劇本與鑑識保全
 
 ## 0.6.0（未發布）
 
