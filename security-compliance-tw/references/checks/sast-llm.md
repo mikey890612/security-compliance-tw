@@ -781,6 +781,7 @@ if (!(amount > 0 && amount <= refundLimitFor(caller))) throw new Error("out of r
 > 義大利 ACN／CSIRT Italia 公告 BL01/261123（2026-11-23）；
 > 荷蘭 NCSC CTI 報告〈AI-gestuurde frameworks voor offensieve doeleinden〉（2026-11-27，TLP:CLEAR）；
 > 美國 CISA Alert〈Defending Against Malicious Use of Agentic Offensive Frameworks〉（2026-11-30）；
+> Netskope Threat Labs〈Detecting ARTEX: Hunt the Behavior, Not the Tool〉（2026-12-01）；
 > 防護建議：CISA 等六國聯合指引〈Careful Adoption of Agentic AI Services〉（2026-05-01）、
 > OWASP GenAI Security Project〈Securing Agentic Applications V2〉（2026-11-10，建置與防守方指南）。
 > 對照表見 `../mapping.md`「OWASP Agentic Top 10 對照」。
@@ -854,6 +855,10 @@ if (!(amount > 0 && amount <= refundLimitFor(caller))) throw new Error("out of r
   - **日誌防竄改**：日誌集中送到獨立且受保護的 SIEM，應用主機被入侵也不能刪改；偵測短時間大量活動與資安工具被停用（見 SAST-LOG-003）
   - **出站流量基線**：監看偏離系統正常行為的對外連線——AOF 利用漏洞或外傳資料時會連到外部服務
   - **AOF 事件應變劇本**：演練對外服務遭利用、身分遭冒用、API 授權濫用、秘密或憑證外洩四類情境；預先指定可執行已測試圍堵動作的負責人，並確認能快速保全鑑識證據（support bundle、磁碟映像、檔案與記憶體）（見 SAST-API-003）
+- **Netskope Threat Labs（2026-12-01）**：〈Detecting ARTEX: Hunt the Behavior, Not the Tool〉指出，除了操作者沿用預設值的情形外，沒有可可靠識別 ARTEX 的特徵；防守應縮小對外暴露面（隔離內網、對外系統及時修補），並以行為偵測為主，而不是靠工具特徵。另提及某 fork 已內建 PHP2Shell skill。與審查及日誌偵測相關的點：
+  - **預設值下的識別訊號**：可見 User-Agent `artex-enrich/*`（資產補強請求）、`norma/*`（代理內建網頁擷取）、`artex-selfupdate`（更新檢查）；存取 web shell 時的 `X-ARTX-KEY` 標頭；任務的數值 ID 會進入檔名、帳號與雲端資源名稱，常帶 `artex-` 前綴。這些都只是設定字串或命名習慣，改一行即可避開，只靠這些字串只能抓到未改預設的操作者。狩獵時應與錨點併用（例如 `artex-` 前綴搭配 intent ID）再告警，並確認日誌有記錄 User-Agent 與自訂標頭（見 SAST-LOG-003）
+  - **以行為與速度為主**：最持久的訊號是機器速度的突發活動；ARTEX 使用既有滲透測試工具與手法，到達目標的流量看起來像一般滲透測試。應對爆發的驗證失敗、新地點的權杖使用、應用程式被新加憑證、以及遠高於該身分基線的 API 讀取設告警（見 SAST-LOG-003）
+  - **縮小暴露面與非人類身分**：對外系統及時修補；盤點可存取 SaaS／雲端的服務帳號、OAuth 應用、API 金鑰與 bot token，移除未使用的並縮減權限；掃描程式碼庫、工單與 wiki 中的秘密並立即輪替（見 SAST-DEP-001、SAST-AUTH-001、DAST-LEAK-004）
 - **受控自我測試**：若要用 agentic 工具做防守驗證，須先取得書面授權、限定目標白名單，並在隔離環境執行、保留完整操作日誌
 
 ### 判定方式
