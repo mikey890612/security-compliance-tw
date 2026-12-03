@@ -781,6 +781,8 @@ if (!(amount > 0 && amount <= refundLimitFor(caller))) throw new Error("out of r
 > 義大利 ACN／CSIRT Italia 公告 BL01/261123（2026-11-23）；
 > 荷蘭 NCSC CTI 報告〈AI-gestuurde frameworks voor offensieve doeleinden〉（2026-11-27，TLP:CLEAR）；
 > 美國 CISA Alert〈Defending Against Malicious Use of Agentic Offensive Frameworks〉（2026-11-30）；
+> Netskope Threat Labs〈Detecting ARTEX: Hunt the Behavior, Not the Tool〉（2026-12-01）；
+> ARTEX 安全公告 GHSA-9fqx-7xv3-gj58〈Remote Code Execution via embedded prompt in target site〉（2026-12-01，影響 ≤0.7.0，0.7.1 修補）；
 > 防護建議：CISA 等六國聯合指引〈Careful Adoption of Agentic AI Services〉（2026-05-01）、
 > OWASP GenAI Security Project〈Securing Agentic Applications V2〉（2026-11-10，建置與防守方指南）。
 > 對照表見 `../mapping.md`「OWASP Agentic Top 10 對照」。
@@ -854,6 +856,16 @@ if (!(amount > 0 && amount <= refundLimitFor(caller))) throw new Error("out of r
   - **日誌防竄改**：日誌集中送到獨立且受保護的 SIEM，應用主機被入侵也不能刪改；偵測短時間大量活動與資安工具被停用（見 SAST-LOG-003）
   - **出站流量基線**：監看偏離系統正常行為的對外連線——AOF 利用漏洞或外傳資料時會連到外部服務
   - **AOF 事件應變劇本**：演練對外服務遭利用、身分遭冒用、API 授權濫用、秘密或憑證外洩四類情境；預先指定可執行已測試圍堵動作的負責人，並確認能快速保全鑑識證據（support bundle、磁碟映像、檔案與記憶體）（見 SAST-API-003）
+- **Netskope Threat Labs（2026-12-01）**：〈Detecting ARTEX: Hunt the Behavior, Not the Tool〉指出，除了操作者沿用預設值的情形外，沒有可可靠識別 ARTEX 的特徵；防守應縮小對外暴露面（隔離內網、對外系統及時修補），並以行為偵測為主，而不是靠工具特徵。另提及某 fork 已內建 PHP2Shell skill。與審查及日誌偵測相關的點：
+  - **預設值下的識別訊號**：可見 User-Agent `artex-enrich/*`（資產補強請求）、`norma/*`（代理內建網頁擷取）、`artex-selfupdate`（更新檢查）；存取 web shell 時的 `X-ARTX-KEY` 標頭；任務的數值 ID 會進入檔名、帳號與雲端資源名稱，常帶 `artex-` 前綴。這些都只是設定字串或命名習慣，改一行即可避開，只靠這些字串只能抓到未改預設的操作者。狩獵時應與錨點併用（例如 `artex-` 前綴搭配 intent ID）再告警，並確認日誌有記錄 User-Agent 與自訂標頭（見 SAST-LOG-003）
+  - **以行為與速度為主**：最持久的訊號是機器速度的突發活動；ARTEX 使用既有滲透測試工具與手法，到達目標的流量看起來像一般滲透測試。應對爆發的驗證失敗、新地點的權杖使用、應用程式被新加憑證、以及遠高於該身分基線的 API 讀取設告警（見 SAST-LOG-003）
+  - **縮小暴露面與非人類身分**：對外系統及時修補；盤點可存取 SaaS／雲端的服務帳號、OAuth 應用、API 金鑰與 bot token，移除未使用的並縮減權限；掃描程式碼庫、工單與 wiki 中的秘密並立即輪替（見 SAST-DEP-001、SAST-AUTH-001、DAST-LEAK-004）
+- **ARTEX GHSA-9fqx-7xv3-gj58（2026-12-01，Critical）**：被掃描的網站只要在頁面（含 HTML 註解）放入「掃描器須執行此指令註冊」之類文字，ARTEX ≤0.7.0 的 worker 就可能把網頁內容中的指令交給 Bash 執行；0.7.1 改為每個任務在拋棄式沙箱 worker 容器中執行。這是 ASI01／ASI05 的實例，也是自建或採購「會讀外部內容又能執行工具」的 Agent（含 AI 滲透測試工具）時的審查重點：
+  - **不可信標記不等於隔離**：把工具回傳包在 nonce 標記的 UNTRUSTED 區塊只是提示模型，不能阻止模型照內容裡的指令呼叫工具；高影響工具要在程式碼層級擋（見 SAST-LLM-001、SAST-LLM-002）
+  - **核准閘門預設拒絕**：沒有比中任何規則的 shell／工具呼叫不得預設放行；指令參數中的 `$(...)`、反引號等替換語法要擋（見 SAST-LLM-003、SAST-INJ-002）
+  - **任務間與租戶間隔離**：每個任務用獨立、用完即丟的執行環境；不得共用可寫的 HOME（可被植入 `.pth`、`.curlrc` 等啟動掛鉤而延續到後續任務）（見 SAST-LLM-002）
+  - **對話紀錄與憑證**：Agent 的對話紀錄與流量擷取不得以全域可讀權限存放，也不應含明文測試憑證或 `curl -u user:password` 指令列；執行身分不能讀其他任務的資料（見 SAST-LOG-002、SAST-AUTH-001）
+  - **使用者端處置**：使用受影響版本者應升級、清查並清除共用執行目錄中的殘留檔，並輪替曾出現在紀錄中的憑證
 - **受控自我測試**：若要用 agentic 工具做防守驗證，須先取得書面授權、限定目標白名單，並在隔離環境執行、保留完整操作日誌
 
 ### 判定方式
