@@ -783,6 +783,7 @@ if (!(amount > 0 && amount <= refundLimitFor(caller))) throw new Error("out of r
 > 美國 CISA Alert〈Defending Against Malicious Use of Agentic Offensive Frameworks〉（2026-11-30）；
 > Netskope Threat Labs〈Detecting ARTEX: Hunt the Behavior, Not the Tool〉（2026-12-01）；
 > ARTEX 安全公告 GHSA-9fqx-7xv3-gj58〈Remote Code Execution via embedded prompt in target site〉（2026-12-01，影響 ≤0.7.0，0.7.1 修補）；
+> 美國 FBI IC3 PSA I-120526-PSA〈Cyber Actors Use Super Intelligence to Automate Attacks Against US Government and Private Sector〉（2026-12-05）；
 > 防護建議：CISA 等六國聯合指引〈Careful Adoption of Agentic AI Services〉（2026-05-01）、
 > OWASP GenAI Security Project〈Securing Agentic Applications V2〉（2026-11-10，建置與防守方指南）。
 > 對照表見 `../mapping.md`「OWASP Agentic Top 10 對照」。
@@ -866,6 +867,14 @@ if (!(amount > 0 && amount <= refundLimitFor(caller))) throw new Error("out of r
   - **任務間與租戶間隔離**：每個任務用獨立、用完即丟的執行環境；不得共用可寫的 HOME（可被植入 `.pth`、`.curlrc` 等啟動掛鉤而延續到後續任務）（見 SAST-LLM-002）
   - **對話紀錄與憑證**：Agent 的對話紀錄與流量擷取不得以全域可讀權限存放，也不應含明文測試憑證或 `curl -u user:password` 指令列；執行身分不能讀其他任務的資料（見 SAST-LOG-002、SAST-AUTH-001）
   - **使用者端處置**：使用受影響版本者應升級、清查並清除共用執行目錄中的殘留檔，並輪替曾出現在紀錄中的憑證
+- **FBI IC3 I-120526-PSA（2026-12-05）**：FBI 更新 Super Intelligence（SI）代理式攻擊（含 ARTEX 及其他 SI 框架）的 TTPs 與指標，攻擊會把多個低階設定錯誤快速串成取得管理權限，速度遠高於人工操作。本公告應與 2026-11-13 的 ARTEX 威脅概述一併閱讀。與審查及偵測相關的點：
+  - **行為與速度訊號**：共通特徵是決策速度快、失敗請求會迅速改參數重試，並使用新取得的憑證。ARTEX 可見短時間大量突發流量、自動化偵察、快速連續查詢多個 API（此項亦見於其他代理式 SI 框架）、數秒內建立帳號，以及壓縮時段內大量失敗嘗試並逐步微調、多個子代理互相覆寫或產生重複請求。日誌須能記錄並對這些樣式告警（見 SAST-LOG-003）
+  - **指紋與偽裝**：指紋可能出現在 User-Agent（例如 `artex-auth-pentest`）與檔名中的 `artex` 字樣，相關命名也可能帶連續數字。攻擊方可能在完成網域枚舉或偵察後竄改 User-Agent；流量中可能出現複製目標網域名稱、並帶 `authorized`、`security-scan` 等看似正當關鍵字的異常 User-Agent。這些字串可改，只靠特徵不夠，須與行為訊號併用；日誌需記錄 User-Agent（見 SAST-LOG-003）。公告另列歷史觀測 IP，封鎖前須先查證並與當前流量交叉驗證，因雲端或虛擬化位址可能重新分配給正常服務
+  - **高影響 API 與入口限流**：對高影響業務 API 設置速率限制、收件／交易上限與濫用防護，並在用量明顯偏離基線時告警；合作廠商與員工入口要對連續查詢、單次工作階段異常大量讀取紀錄告警並對相關端點限流（見 SAST-API-004）。存取客戶紀錄須在伺服器端做授權檢查，回應只回傳該操作所需欄位（見 SAST-API-001、SAST-API-002）
+  - **錯誤訊息與秘密**：對未驗證使用者不要回傳詳細堆疊、編譯器或資料庫錯誤、內部路徑或框架版本；除錯細節只留在內部日誌（見 SAST-ERR-001）。檢視設定、環境變數、IaC、部署腳本、CI/CD 與資料庫中的內嵌秘密，並持續掃描程式庫、映像與建置產物，發現即輪替（見 SAST-AUTH-001）
+  - **身分與非人類憑證**：以短效、任務範圍最小的權杖取代長期開放的機器憑證；監控憑證新增、權限指派與異常的應用程式專用活動。確認稽核紀錄含應用程式／服務主體憑證新增、新增應用或擁有者、角色指派與同意授權、特權角色、使用者／群組／驗證方式變更，以及條件式存取原則變更（見 SAST-AUTHZ-004、SAST-LOG-003）。針對密碼噴灑與憑證驗證攻擊，登入失敗須有鎖定或等效防護（見 SAST-AUTH-004）
+  - **內部 SI 工具的提示注入**：內部 SI 工具若會讀取未審查的外部資料（郵件、廠商發票、客戶工單），攻擊者可能嵌入隱藏提示，誘使工具執行未授權動作。任何會讀取不可信外部資訊的內部系統，必須在架構上禁止其在未經人工確認的情況下發動付款、修改紀錄或變更系統設定（見 SAST-LLM-001、SAST-LLM-003）
+  - **圍堵要能自動執行**：核心圍堵動作（撤銷遭入侵憑證、隔離受影響系統）應設定為可自動執行，再由人員複核；不要為了等證據匯出而延遲緊急圍堵
 - **受控自我測試**：若要用 agentic 工具做防守驗證，須先取得書面授權、限定目標白名單，並在隔離環境執行、保留完整操作日誌
 
 ### 判定方式

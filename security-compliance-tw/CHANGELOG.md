@@ -49,6 +49,7 @@
 - 2026-12-01 上游更新（不新增 check-id，判定結果不變）：`sast-llm.md` 代理式 AI 補充檢查加入美國 CISA Alert〈Defending Against Malicious Use of Agentic Offensive Frameworks〉（2026-11-30）——AOF（ARTEX、Cairn、PentAGI、HexStrike、Cyber Strike AI）放大攻擊速度與規模；補服務帳號最小權限、日誌送獨立 SIEM 防竄改、出站流量基線、AOF 事件應變劇本與鑑識保全
 - 2026-12-02 上游更新（不新增 check-id，判定結果不變）：`sast-llm.md` 代理式 AI 補充檢查加入 Netskope Threat Labs〈Detecting ARTEX: Hunt the Behavior, Not the Tool〉（2026-12-01）——ARTEX 除預設值外無可靠工具特徵，應縮小對外暴露面並以行為偵測為主；補預設 User-Agent（`artex-enrich/*`、`norma/*`、`artex-selfupdate`）、`X-ARTX-KEY` 標頭與 `artex-` 前綴任務／帳號名，以及非人類身分盤點與秘密輪替；某 fork 內建 PHP2Shell skill
 - 2026-12-03 上游更新（不新增 check-id，判定結果不變）：`sast-llm.md` 代理式 AI 補充檢查加入 ARTEX 安全公告 GHSA-9fqx-7xv3-gj58（2026-12-01，Critical，≤0.7.0）——被掃描網站內嵌提示即可讓 Agent 執行 shell 指令；補「不可信標記不等於隔離」、核准閘門預設拒絕、任務與租戶間執行環境隔離（不共用可寫 HOME）、對話紀錄不得全域可讀或含明文憑證
+- 2026-12-06 上游更新（不新增 check-id，判定結果不變）：`sast-llm.md` 代理式 AI 補充檢查加入 FBI IC3 PSA I-120526-PSA（2026-12-05）——更新 ARTEX 與其他 Super Intelligence 代理式攻擊的 TTPs／行為指標（短時間大量突發流量、快速連續呼叫 API、User-Agent 或檔名含 `artex`、偽裝成 `authorized`／`security-scan`），以及限流、稽核事件、錯誤訊息最小化與內部 AI 工具須人工確認高影響動作等審查點
 
 ## 0.6.0（未發布）
 
