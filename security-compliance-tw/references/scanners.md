@@ -96,6 +96,21 @@ CodeQL 2.27.6（2026-11-24）只更新 CLI 內附的 JDK（Temurin jdk-25.0.5.1+
 掃描結果可直接與 2.27.5 比對；CI 若固定 CodeQL 版本，建議升到 2.27.6 以取得 JDK 修補。
 來源：https://codeql.github.com/docs/codeql-overview/codeql-changelog/codeql-cli-2.27.6/
 
+CodeQL 2.27.7（2026-12-14）查詢與函式庫無變動，掃描結果可直接與 2.27.6 比對，但含資安修補與 CLI 破壞性變更
+（安全公告 GHSA-xxjw-29hm-5vc9／CVE-2026-149184，High 8.2，CWE-532／CWE-538，影響 2.5.6 至 2.27.6）：
+
+- **憑證寫入檔案與日誌**：舊版在環境中設有 `CODEQL_REGISTRIES_AUTH` 或 `CODEQL_EXTERNAL_REPOSITORY_TOKEN` 時做 build tracing
+  （`codeql database create`、`database trace-command`、`database init --begin-tracing`），會把這些變數寫進資料庫目錄的
+  `tracer.environment` 與 start／end-tracing 腳本；以 `--*-auth-stdin` 傳入的憑證，在指令內部呼叫其他 CodeQL 指令時也會寫進日誌。
+  **曾保存、上傳或分享 CodeQL 資料庫或日誌（例如 CI artifact）的專案，建議輪替上述 token 並清除舊 artifact**
+- **破壞性變更**：`--github-auth-stdin`、`--registries-auth-stdin`、`--external-repository-token-stdin` 不再接受命令列值
+  （如 `--github-auth-stdin=<token>`），改由標準輸入傳入，或設定 `GITHUB_TOKEN`／`CODEQL_REGISTRIES_AUTH`／`CODEQL_EXTERNAL_REPOSITORY_TOKEN`；
+  CI 腳本沿用舊寫法會在升版後失敗
+- 使用 CodeQL Action 者另見 GHSA-r4rr-x8p7-qv2x（部分設定受影響）；CI 若固定 CodeQL 版本，建議升到 2.27.7
+
+來源：https://github.com/github/codeql-cli-binaries/releases/tag/v2.27.7 、
+https://github.com/github/codeql-cli-binaries/security/advisories/GHSA-xxjw-29hm-5vc9
+
 ## DAST / 弱點掃描
 
 | 工具 | 觀察對象 |
