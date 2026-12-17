@@ -877,6 +877,17 @@ if (!(amount > 0 && amount <= refundLimitFor(caller))) throw new Error("out of r
   - **圍堵要能自動執行**：核心圍堵動作（撤銷遭入侵憑證、隔離受影響系統）應設定為可自動執行，再由人員複核；不要為了等證據匯出而延遲緊急圍堵
 - **受控自我測試**：若要用 agentic 工具做防守驗證，須先取得書面授權、限定目標白名單，並在隔離環境執行、保留完整操作日誌
 
+- **ARTEX 0.7.2 安全公告批次（2026-12-14，27 則，含 Critical GHSA-cwmr-cqr4-9f2p）**：0.7.1 對 GHSA-9fqx-7xv3-gj58 的修補不完整——ARTEX 以 Agent SDK 建立工作階段時沒有關閉背景工作功能，SDK 自動加入的 Monitor 工具會在主控台（panel）行程內啟動 shell 指令而不經沙箱，即使設定 `ARTEX_SANDBOX=required`，被掃描網站仍可誘導 Agent 在主控台容器內執行指令。同批另有工作區檔案 API 先 Lstat 後開啟的 symlink 競態（GHSA-hcmg-76vw-8c4v）、自訂 HTTP 工具的 SSRF 與沙箱出站繞過（GHSA-6w8h-v86c-5jrj、GHSA-vfc2-m2rg-f8r3）、流量索引 SQLite 檔案權限過寬而外洩擷取到的憑證與 cookie（GHSA-7c4v-2522-f6rj）、出站代理沒有禁止清單而可連到 metadata 與 loopback（GHSA-hqrc-f9r3-vvh9）。自行架設 ARTEX 做受控滲透測試者須升級到 0.7.2 以上，並輪替面板中保存的憑證。對自建或採購 Agent 的審查點：
+  - **SDK 內建與背景工具也要納入白名單**：只隔離自己註冊的工具不夠；框架或 SDK 自動加入的工具（背景工作、監看、檔案、網頁擷取）要明確關閉，或與自訂工具走同一個沙箱與核准閘門（見 SAST-LLM-003）
+  - **路徑檢查與開啟要原子化**：先檢查再開啟會有競態；應在開啟時拒絕 symlink 與 hard link（例如 `O_NOFOLLOW`／`openat` 類 API），並限制在工作區根目錄內（見 SAST-INJ-003）
+  - **出站預設拒絕**：Agent 與其工具的出站連線要有永久禁止清單（metadata 位址、loopback、內網、其他任務的代理），不能只靠任務範圍設定（見 SAST-SSRF-001）
+  - **擷取資料的檔案權限**：保存的流量、對話與憑證檔不可全域可讀（0600／0700），執行工具的低權限帳號也不能讀
+- **SafeDep〈ARTEX in the Wild〉（2026-12-16）**：攻擊者把竊得的維護者存取權交給 ARTEX Agent，約十分鐘內推送 GitHub Actions workflow 竊取 CI 秘密：以未簽章 commit 直推預設分支、拆成可重用 workflow 並以 `secrets: inherit` 傳入全部秘密、在攻擊者註冊的 self-hosted runner 上把 `toJSON(secrets)` 寫到磁碟，因此日誌遮罩、日誌掃描與刪除 run 都無法發現或補救。SafeDep 指出 ARTEX 本身沒有 Actions 攻擊模組，是 Agent 用一般工具自行組出攻擊。對專案 CI／CD 的審查點：
+  - **預設分支保護**：禁止直推、要求審查與簽章 commit；新增或修改 `.github/workflows/` 列為須審查的高風險變更
+  - **秘密最小化**：避免 `secrets: inherit`，只傳必要的秘密；部署用秘密放在要求審核者的 environment；優先以 OIDC 短效權杖取代長效秘密，`GITHUB_TOKEN` 預設唯讀（見 SAST-AUTH-001）
+  - **self-hosted runner 管控**：限制可註冊 runner 的角色及可使用 runner 的 repo／workflow，監看新註冊的 runner 與手動觸發的 workflow；公開 repo 不使用 self-hosted runner
+  - **憑證外洩後的處置**：維護者憑證或權杖疑似外洩時，除撤銷權杖外，還要檢查近期 workflow 變更與 runner 清單，並輪替 workflow 可讀到的所有秘密（見 SAST-DEP-001、SAST-LOG-003）
+
 ### 判定方式
 
 本節項目多數掃描器偵測不到，判定沿用各相關 check 的判定準則；
