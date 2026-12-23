@@ -52,6 +52,7 @@
 - 2026-12-06 上游更新（不新增 check-id，判定結果不變）：`sast-llm.md` 代理式 AI 補充檢查加入 FBI IC3 PSA I-120526-PSA（2026-12-05）——更新 ARTEX 與其他 Super Intelligence 代理式攻擊的 TTPs／行為指標（短時間大量突發流量、快速連續呼叫 API、User-Agent 或檔名含 `artex`、偽裝成 `authorized`／`security-scan`），以及限流、稽核事件、錯誤訊息最小化與內部 AI 工具須人工確認高影響動作等審查點
 - 2026-12-15 上游更新（不新增 check-id，判定結果不變）：`scanners.md` 補 CodeQL 2.27.7（2026-12-14）——查詢無變動；修補 GHSA-xxjw-29hm-5vc9／CVE-2026-149184（High 8.2，build tracing 檔與日誌寫入 registry／外部儲存庫憑證），曾保存或分享 CodeQL 資料庫、日誌者建議輪替 token；`--*-auth-stdin` 不再接受命令列值（CI 腳本破壞性變更）
 - 2026-12-17 上游更新（不新增 check-id，判定結果不變）：`sast-llm.md` 代理式 AI 補充檢查加入 ARTEX 0.7.2 安全公告批次（2026-12-14，27 則，含 Critical GHSA-cwmr-cqr4-9f2p：SDK 自動加入的 Monitor 工具繞過沙箱，0.7.1 修補不完整）——SDK 內建／背景工具須納入白名單、路徑檢查與開啟原子化、出站預設拒絕、擷取資料檔案權限；以及 SafeDep〈ARTEX in the Wild〉（2026-12-16）Agent 以竊得的維護者權限推送 GitHub Actions workflow，經 `secrets: inherit` 與 self-hosted runner 竊取 CI 秘密——分支保護與簽章、秘密最小化與 OIDC、self-hosted runner 管控、憑證外洩後輪替
+- 2026-12-23 上游更新（不新增 check-id，判定結果不變）：`sast-llm.md` 代理式 AI 補充檢查加入 AWS Security Blog（2026-12-18）ARTEX 偵測與防護指引——移除長效金鑰、強制 IMDSv2 與限制憑證來源、出站預設拒絕與端點盤點、AI 服務管控與外洩後全面輪替；以及 Palo Alto Unit 42〈ARTEX Agent Prompts and Attacks〉（2026-12-21）——自架 LLM 推論端點（如 Ollama）網路隔離與驗證、未驗證轉址與金流私鑰保護、避免只靠關鍵字過濾擋 SQL 注入
 
 ## 0.6.0（未發布）
 
