@@ -784,6 +784,8 @@ if (!(amount > 0 && amount <= refundLimitFor(caller))) throw new Error("out of r
 > Netskope Threat Labs〈Detecting ARTEX: Hunt the Behavior, Not the Tool〉（2026-12-01）；
 > ARTEX 安全公告 GHSA-9fqx-7xv3-gj58〈Remote Code Execution via embedded prompt in target site〉（2026-12-01，影響 ≤0.7.0，0.7.1 修補）；
 > 美國 FBI IC3 PSA I-120526-PSA〈Cyber Actors Use Super Intelligence to Automate Attacks Against US Government and Private Sector〉（2026-12-05）；
+> AWS Security Blog〈How to detect and defend against ARTEX AI agent activity in your AWS environment〉（2026-12-18）；
+> Palo Alto Unit 42〈ARTEX Agent Prompts and Attacks〉（2026-12-21）；
 > 防護建議：CISA 等六國聯合指引〈Careful Adoption of Agentic AI Services〉（2026-05-01）、
 > OWASP GenAI Security Project〈Securing Agentic Applications V2〉（2026-11-10，建置與防守方指南）。
 > 對照表見 `../mapping.md`「OWASP Agentic Top 10 對照」。
@@ -887,6 +889,15 @@ if (!(amount > 0 && amount <= refundLimitFor(caller))) throw new Error("out of r
   - **秘密最小化**：避免 `secrets: inherit`，只傳必要的秘密；部署用秘密放在要求審核者的 environment；優先以 OIDC 短效權杖取代長效秘密，`GITHUB_TOKEN` 預設唯讀（見 SAST-AUTH-001）
   - **self-hosted runner 管控**：限制可註冊 runner 的角色及可使用 runner 的 repo／workflow，監看新註冊的 runner 與手動觸發的 workflow；公開 repo 不使用 self-hosted runner
   - **憑證外洩後的處置**：維護者憑證或權杖疑似外洩時，除撤銷權杖外，還要檢查近期 workflow 變更與 runner 清單，並輪替 workflow 可讀到的所有秘密（見 SAST-DEP-001、SAST-LOG-003）
+- **AWS Security Blog〈How to detect and defend against ARTEX AI agent activity in your AWS environment〉（2026-12-18）**：AWS 觀察到的 ARTEX 入侵未採用全新攻擊手法，而是靠速度與持續性利用既有弱點；近半數事件源自公開程式碼庫、前端程式碼或容器映像等處外露的長效 IAM 金鑰，約三分之一源自透過 SSRF 或程式碼執行讀取仍允許 IMDSv1 的執行個體中繼資料憑證。另觀察到有行動利用未授權取得的 AI 金鑰自行負擔推論費用。對雲端與系統審查的補充點：
+  - **移除長效金鑰**：人員改用身分中心、工作負載改用 IAM Role 或短效憑證；必須保留的金鑰須限制最小權限、來源網路並定期輪替，並假設公開外洩的金鑰會在數分鐘內被掃到並測試（見 SAST-AUTH-001）
+  - **強制 IMDSv2 並限制憑證來源**：新舊主機皆停用 IMDSv1（hop limit 依容器需求設為 1 或 2），搭配政策拒絕從 VPC 外部使用執行個體角色憑證（見 SAST-SSRF-001）
+  - **出站預設拒絕與端點盤點**：出站防火牆採預設拒絕、僅允許核准網域（阻斷未授權的 LLM API 與遠端存取工具回連，含直接以 IP 連線），並盤點與下架未受管的 API 與 AI 端點
+  - **AI 服務管控與外洩後輪替**：不使用的帳號封鎖 AI 推論服務；有使用的帳號啟用調用日誌、預算與異常費用告警。憑證外洩後除了撤銷權杖，須盤查該身分建立或變更的所有資源與持久存取（新帳號、角色、跨帳號信任、SSH 金鑰等），並輪替該身分**可讀取的全部秘密**，而非僅限日誌顯示已讀取者（見 SAST-LOG-003）
+- **Palo Alto Unit 42〈ARTEX Agent Prompts and Attacks〉（2026-12-21）**：Unit 42 以偽裝成對外暴露 Ollama 推論伺服器的 AI 誘餌，實際截獲 ARTEX 執行期間的 616 筆任務提示詞（含 planner、worker、compressor、context-summary），證實攻擊者會掃描並將無驗證的自架推論服務納入後端 LLM 池，先以模型清單查詢與健康檢查（如回覆 `OK`／`PONG`）確認可用性後再派送任務。提示詞另記錄多起同行動回報的成果：未驗證轉址洩漏金流商戶私鑰、預設密碼開啟公司財務系統並讀取 46 筆銀行帳戶紀錄，以及透過關鍵字分割（如 `selhavingect`）繞過過濾的匿名 SQL 注入（error-based 與 boolean-blind）。對審查的補充點：
+  - **自架 LLM 推論端點隔離與驗證**：Ollama 等推論伺服器不得直接暴露於網際網路，應置於內網並加上驗證、存取控制與調用限流，避免成為攻擊者的免費推論池或洩漏工作負載（見 SAST-API-001、SAST-API-004）
+  - **未驗證轉址與金流私鑰保護**：檢查轉址流程與回應內容是否夾帶商戶私鑰、API 金鑰或簽章憑證，並將高敏感憑證移出前端與非授權路徑（見 SAST-REDIRECT-001、SAST-AUTH-001）
+  - **不依賴關鍵字過濾擋 SQL 注入**：SQL 查詢一律使用參數化查詢／prepared statement，避免只靠字串黑名單或 WAF 關鍵字過濾（易被拆字等混淆手法繞過）（見 SAST-INJ-001）
 
 ### 判定方式
 
