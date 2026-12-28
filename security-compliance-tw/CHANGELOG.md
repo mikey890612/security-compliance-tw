@@ -53,6 +53,14 @@
 - 2026-12-15 上游更新（不新增 check-id，判定結果不變）：`scanners.md` 補 CodeQL 2.27.7（2026-12-14）——查詢無變動；修補 GHSA-xxjw-29hm-5vc9／CVE-2026-149184（High 8.2，build tracing 檔與日誌寫入 registry／外部儲存庫憑證），曾保存或分享 CodeQL 資料庫、日誌者建議輪替 token；`--*-auth-stdin` 不再接受命令列值（CI 腳本破壞性變更）
 - 2026-12-17 上游更新（不新增 check-id，判定結果不變）：`sast-llm.md` 代理式 AI 補充檢查加入 ARTEX 0.7.2 安全公告批次（2026-12-14，27 則，含 Critical GHSA-cwmr-cqr4-9f2p：SDK 自動加入的 Monitor 工具繞過沙箱，0.7.1 修補不完整）——SDK 內建／背景工具須納入白名單、路徑檢查與開啟原子化、出站預設拒絕、擷取資料檔案權限；以及 SafeDep〈ARTEX in the Wild〉（2026-12-16）Agent 以竊得的維護者權限推送 GitHub Actions workflow，經 `secrets: inherit` 與 self-hosted runner 竊取 CI 秘密——分支保護與簽章、秘密最小化與 OIDC、self-hosted runner 管控、憑證外洩後輪替
 - 2026-12-23 上游更新（不新增 check-id，判定結果不變）：`sast-llm.md` 代理式 AI 補充檢查加入 AWS Security Blog（2026-12-18）ARTEX 偵測與防護指引——移除長效金鑰、強制 IMDSv2 與限制憑證來源、出站預設拒絕與端點盤點、AI 服務管控與外洩後全面輪替；以及 Palo Alto Unit 42〈ARTEX Agent Prompts and Attacks〉（2026-12-21）——自架 LLM 推論端點（如 Ollama）網路隔離與驗證、未驗證轉址與金流私鑰保護、避免只靠關鍵字過濾擋 SQL 注入
+- 2026-12-28 上游更新（不新增 check-id，判定結果不變）：`controls-appendix10.md` 4.7.1 後補數位發展部資通安全署
+  〈各機關基於風險導向之弱點處置期限評估指引〉（2026-11-06 訂定）——四項評估指標（曝露於公眾網路含反向代理／NAT／Port Forwarding 後方、
+  已知被利用、能否自動化利用、技術影響程度）、類型 1～16 對應的 3 天／14 天／60 天／待下次系統更新處置期限，以及無法立即修補時的緩解或補償性控制措施；
+  `sast-llm.md` 代理式 AI 補充檢查加入 CISA 等聯合指引〈Careful Adoption of Agentic AI Services〉修訂版（2026-12-11）——harness 為安全關鍵元件、
+  代管服務商列為安全關鍵依賴、漸進部署與 harness 活動監控；SOCRadar〈ARTEX Agents Against U.S. Government Networks〉（2026-12-23）——
+  自助註冊身分查核、管理員／角色／對外 Webhook 告警、開發與預發布環境比照正式環境驗證、任務編號與 User-Agent 獵捕指標；
+  VulnCheck 誘捕觀察（i10X 2026-12-25 整理）——Ray、Langflow、LiteLLM 等 AI 平台移出公網、修補已知漏洞、異常工作提交即輪替 LLM API 金鑰；
+  NebuSec／Baldur Security 陷阱測試（Kyberkit 2026-12-01 整理）——誘捕機制早期偵測、禁止自行反擊、自建測試代理以一次性沙箱隔離並在模型外強制範圍控管
 
 ## 0.6.0（未發布）
 
