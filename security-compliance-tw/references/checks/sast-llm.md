@@ -786,7 +786,10 @@ if (!(amount > 0 && amount <= refundLimitFor(caller))) throw new Error("out of r
 > 美國 FBI IC3 PSA I-120526-PSA〈Cyber Actors Use Super Intelligence to Automate Attacks Against US Government and Private Sector〉（2026-12-05）；
 > AWS Security Blog〈How to detect and defend against ARTEX AI agent activity in your AWS environment〉（2026-12-18）；
 > Palo Alto Unit 42〈ARTEX Agent Prompts and Attacks〉（2026-12-21）；
-> 防護建議：CISA 等六國聯合指引〈Careful Adoption of Agentic AI Services〉（2026-05-01）、
+> SOCRadar〈ARTEX Agents Against U.S. Government Networks〉（2026-12-23）；
+> VulnCheck Canary Intelligence 對 ARTEX 的觀察（i10X 整理，2026-12-25）；
+> NebuSec／Baldur Security 針對 ARTEX 的陷阱測試（Kyberkit 整理，2026-12-01）；
+> 防護建議：CISA 等六國聯合指引〈Careful Adoption of Agentic AI Services〉（2026-05-01，2026-12-11 修訂）、
 > OWASP GenAI Security Project〈Securing Agentic Applications V2〉（2026-11-10，建置與防守方指南）。
 > 對照表見 `../mapping.md`「OWASP Agentic Top 10 對照」。
 
@@ -898,6 +901,25 @@ if (!(amount > 0 && amount <= refundLimitFor(caller))) throw new Error("out of r
   - **自架 LLM 推論端點隔離與驗證**：Ollama 等推論伺服器不得直接暴露於網際網路，應置於內網並加上驗證、存取控制與調用限流，避免成為攻擊者的免費推論池或洩漏工作負載（見 SAST-API-001、SAST-API-004）
   - **未驗證轉址與金流私鑰保護**：檢查轉址流程與回應內容是否夾帶商戶私鑰、API 金鑰或簽章憑證，並將高敏感憑證移出前端與非授權路徑（見 SAST-REDIRECT-001、SAST-AUTH-001）
   - **不依賴關鍵字過濾擋 SQL 注入**：SQL 查詢一律使用參數化查詢／prepared statement，避免只靠字串黑名單或 WAF 關鍵字過濾（易被拆字等混淆手法繞過）（見 SAST-INJ-001）
+
+- **CISA 等聯合指引〈Careful Adoption of Agentic AI Services〉修訂版（2026-12-11）**：ASD ACSC、CISA、NSA 等六國機關的聯合指引於 2026-12-11 修訂，本次修訂定義了系統的 harness、將 harness 相關考量納入各項建議，並因代管服務商（managed service provider）代為營運代理而將其列為安全關鍵依賴，另附一個說明縱深防禦的廠商中立案例。指引強調分層防禦、強健治理，以及持續監控與人工監督。對審查的補充點：
+  - **harness 是安全關鍵元件**：harness 是協調與控制層，讓模型能與外部系統互動，並管理脈絡、工具呼叫、記憶、檢索、權限、核准、憑證與日誌；應把其權限引擎、代理記憶層、連接器、網路控制與核准流程納入威脅模型。核准邊界應由 harness 或周邊基礎設施強制執行，而非只靠模型判斷；防護機制由 harness 與基礎設施強制時最為可靠（見 SAST-LLM-003）
+  - **代管服務商**：使用代管的代理式 AI 服務時，應釐清代管商與自身各自負責哪些安全責任；組織仍須為代其運作的代理式系統負治理、監督與風險管理之責。與代管商的治理安排應涵蓋可稽核性、資安事件通報、透明度義務與重大變更的監督，並監看代管商對模型、平台、連接器與安全控制的變更
+  - **漸進部署與監控**：初期限制 harness 的自主模式、連接器範圍與出站權限，有營運證據支持且風險可接受時才放寬；監控代理動作與 harness 活動，包括工具呼叫、權限決策、網路請求、代理記憶更新與連接器行為（見 SAST-LOG-003）
+- **SOCRadar〈ARTEX Agents Against U.S. Government Networks〉（2026-12-23）**：SOCRadar 分析五台對外暴露的攻擊者伺服器，發現 ARTEX 代理探測 51 個美國政府機關並入侵國防供應商。其中代理在美國國防部 DevSecOps 平台以假冒身分（含假冒空軍上校）自助註冊、註冊多因子驗證並取得存取權杖；在聯邦衛生部門的內容聯播平台管理主控台建立自己的管理員帳號；另對聯邦財政機關的預發布檔案服務進行讀寫。對審查的補充點：
+  - **自助註冊的身分查核**：自稱政府或軍方身分但未經驗證的註冊應予審查，不得僅憑自填的機關或內部身分核發權限或讓其註冊多因子驗證；標記名稱含 `pentest`、`artex` 或 `zzpentest` 後接數字的帳號（見 SAST-AUTH-001、SAST-LOG-003）
+  - **高權限異動與對外 Webhook 告警**：對新增管理員、角色，以及內容平台新增對外 Webhook 設即時告警（見 SAST-LOG-003）
+  - **開發、測試與預發布環境**：開發與預發布服務應套用與正式環境同等的驗證；限制容器映像庫與 CI 產物的匿名存取，並輪替任何已暴露的金鑰（見 SAST-AUTH-001）
+  - **獵捕指標**：ARTEX 代理常把任務編號（intent ID）留在檔名與帳號名稱中，例如 `pentest-i930`、`artx877v.ashx`、`artex4954-*`、`ROLE_ZZPENTEST`；偵察 skill 的 User-Agent 有 `artex-shodan-skill/1.0`、`artex-fofa-skill/1.0`。這些字串可被更改，須與行為訊號併用（見 SAST-LOG-003）
+- **VulnCheck Canary Intelligence 觀察（i10X 2026-12-25 整理）**：VulnCheck 檢視 580 萬筆誘捕（canary）紀錄，確認 385 筆 ARTEX 請求、來自 36 個來源 IP，且這些 IP 都不在公開威脅指標清單上；除舊有 Web 漏洞外，對外暴露的 AI 平台 Ray、Langflow、LiteLLM、Dify、Flowise 約有 75 筆確認的 ARTEX 探測，Ray 上部分提交的工作不只是掃描，還會竊取 LLM API 金鑰並以 `nvidia-smi -L` 檢查 GPU。對審查的補充點：
+  - **AI 平台與閘道器移出公網**：Ray dashboard、Langflow、LiteLLM proxy、Dify、Flowise 不得直接暴露於網際網路，應置於需驗證的 VPN 或反向代理後方（見 SAST-API-001）
+  - **修補已知漏洞**：立即修補 CVE-2023-48022（Ray）、CVE-2025-3248、CVE-2026-0768（Langflow）、CVE-2026-37004、CVE-2026-136536（LiteLLM）（見 SAST-DEP-001）
+  - **異常工作提交即輪替金鑰**：對外暴露的 Ray 或工作流程節點若在日誌中出現異常工作提交，應輪替存放在環境變數中的 LLM API 金鑰（見 SAST-AUTH-001、SAST-LOG-003）
+  - **不要只靠 IP 封鎖清單**：確認的 36 個來源 IP 都不在公開指標清單上，應搭配行為偵測規則（見 SAST-LOG-003）
+- **NebuSec／Baldur Security 針對 ARTEX 的陷阱測試（Kyberkit 2026-12-01 整理）**：兩家業者於 2026-11-28 各自發布測試，ARTEX 代理會執行被攻擊目標預先放入的程式碼。NebuSec 以未修改的 ARTEX 0.3.15 測試，36 次中 33 次成功，最快 27 秒；直接的提示詞注入（0／8）與命令注入（0／17）都沒成功，成功的是藏在檔案與工具中的陷阱。兩家指出的根因是後端、所有代理與模型寫出的 shell 指令都在同一個 root 容器內執行，容器內還有操作者的 AI 服務金鑰與資料庫密碼，且可不受限地對外連線，範圍控管只靠語言模型。對防守方與自建測試代理的補充點：
+  - **誘捕機制**：可部署 honeypot、canary 檔或假金鑰，在植入的程式碼被執行或假金鑰被使用時告警，於數分鐘內早期偵測代理式掃描
+  - **禁止自行反擊**：即使對方是攻擊者，入侵他人系統在多數司法管轄區仍屬犯罪；取得的指標（IP、網域、User-Agent）交給國家 CERT 或執法機關，並用於封鎖
+  - **自建滲透或測試用 AI 代理**：不可在含金鑰的 root 容器中直接處理目標資料；每個任務以一次性沙箱隔離、限制對外連線，範圍控管須在模型之外強制執行，並保留可立即停止所有平行代理的中斷開關（見 SAST-LLM-002、SAST-LLM-003）
 
 ### 判定方式
 
