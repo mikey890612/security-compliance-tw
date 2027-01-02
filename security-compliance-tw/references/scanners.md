@@ -3,6 +3,14 @@
 本檔說明各類掃描器的判定方式與誤判習性，供判讀掃描報告時參考。
 **本 plugin 不執行任何掃描工具**——掃描由人執行。
 
+## 多工具互補的判讀原則
+
+- 單一掃描器或單一 AI 工具**沒有發現，不等於沒有漏洞**。判讀時彙整多套工具的結果，任一工具標出的風險都應個別評估；
+  身分驗證與授權等需理解業務語意的流程，另以人工審查確認。
+- 數發部 MyData 資安事件：上線前源碼資安檢測、9 月程式資安檢測、11 月滲透測試以及一套 AI 源碼掃描都沒發現問題，
+  事後另一套 AI 工具才標出高風險；數發部指出，單一 AI 資安工具無法找出全部漏洞，多套工具互補。
+  來源：數發部（2026-12-29 發布、2026-12-30 更新） https://moda.gov.tw/press/press-releases/21940 、中央社 https://www.cna.com.tw/news/afe/202612290251.aspx
+
 ## 商用 SAST
 
 ### Fortify SCA
@@ -110,6 +118,17 @@ CodeQL 2.27.7（2026-12-14）查詢與函式庫無變動，掃描結果可直接
 
 來源：https://github.com/github/codeql-cli-binaries/releases/tag/v2.27.7 、
 https://github.com/github/codeql-cli-binaries/security/advisories/GHSA-xxjw-29hm-5vc9
+
+**CodeQL Action v4 與 v3 停用**：CodeQL Action v4 於 2025-10-07 發布，執行於 Node.js 24；
+v3 隨 GHES 3.19 一起停用，預定為 2026-12。
+
+- **default setup**：免動作，會自動改用 v4
+- **advanced setup**：在 workflow 中把 `github/codeql-action/init`、`github/codeql-action/autobuild`、
+  `github/codeql-action/analyze`、`github/codeql-action/upload-sarif` 的 `@v3` 改為 `@v4`
+- **GHES 3.19**：需由系統管理員啟用 GitHub Connect 取得 v4，再更新 workflow
+- **GHES 3.18 以下**：不支援 Node.js 24，須先升級 GHES 再改用 v4
+
+來源：https://github.blog/changelog/2025-10-28-upcoming-deprecation-of-codeql-action-v3/
 
 ## DAST / 弱點掃描
 
